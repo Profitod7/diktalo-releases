@@ -14,7 +14,7 @@ jobs:
             sha: ea33e2bdedae5403a8a8c15552099605132cf54e9f166e6e088bf707e577066e
           - runner: windows-2025
             cpu: x64
-            sha: 9abf331a23cb9800334453de674ff96820bffea30d886438da3ad124238d55e3
+            sha: 26ac23f24aec84cf987b82edc34aa90f660365b712095e2a96d26c4b7442a62f
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 12
     steps:
@@ -37,6 +37,7 @@ jobs:
           $dir = Join-Path $env:LOCALAPPDATA "Diktalo-test-0.1.6-$env:CPU"
           $app = Join-Path $dir Diktalo.exe
           if ((Get-FileHash (Join-Path $dir model.bin)).Hash -ne '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2') { throw 'Eltérő modell' }
+          Write-Host "Felismerő mérete $((Get-Item $app).Length)"
           $process = Start-Process -FilePath $app -ArgumentList '--self-test' -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Felismerési vagy felületi hiba $($process.ExitCode)" }
           Write-Host 'Aláírt frissítési próba, hibás aláírás elutasítása, felület, előtöltés és két szintetikus magyar hangrész átírása rendben.'
