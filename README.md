@@ -1,16 +1,35 @@
-# Diktáló
+# Diktáló 0.1.6
 
-Magyar diktálás Macre és Windowsra, a saját számítógépeden futó beszédfelismeréssel. A modellel együtt telepíthető, külön fiók és API-kulcs nélkül.
+**[Letöltés és telepítési útmutató](https://diktalo.profitod.hu/)**
 
-**[Letöltés és telepítési útmutató](https://diktalo.bezzeg-bende-3853.chatgpt.site/)**
+| Számítógép | Telepítő |
+| --- | --- |
+| Windows 11, ARM-alapú processzor, például Snapdragon | [Windows ARM64](https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.6/Diktalo-Windows-arm64-0.1.6-preview.exe) |
+| Windows 10 vagy 11, 64 bites Intel vagy AMD | [Windows x64](https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.6/Diktalo-Windows-x64-0.1.6-preview.exe) |
+| Apple chipes Mac, macOS 14 vagy újabb | [Mac](https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.6/Diktalo-Mac-0.1.6.dmg) |
 
-| Diktáló 0.1.5 | Rendszer | Telepítő |
-| --- | --- | --- |
-| Mac | Apple chip és macOS 14 vagy újabb | [DMG letöltése](https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.5/Diktalo-Mac-0.1.5.dmg) |
-| Windows-próbaverzió | Windows 10 vagy 11, x64 | [EXE letöltése](https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.5/Diktalo-Windows-x64-0.1.5-preview.exe) |
+## Windows
 
-A Mac-verzió tesztaláírással, Apple-hitelesítés nélkül készült. A Windows-próbaverzió kiadói aláírás nélkül érhető el. **Valódi Windows-gépen még nem teszteltük.** Első alkalommal a Próbadiktálást, majd egy üres Jegyzettömb-dokumentumot használj. A Windows-verzió a felengedés után kezdi az átírást.
+A Gépházban válaszd a Rendszer, majd a Névjegy menüpontot. A Rendszer típusa sor mutatja, melyik telepítőre van szükséged. Ha ARM-os gépen korábban az x64-es változatot használtad, lépj ki belőle, majd a 0.1.6-os ARM64-telepítőt indítsd el. A 0.1.5 a saját mappájában marad. Az új programot a 0.1.6-os parancsikonnal indítsd.
 
-[0.1.5-ös kiadási tudnivalók](https://github.com/Profitod7/diktalo-releases/releases/tag/v0.1.5) · [SHA-256 ellenőrzőösszegek](https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.5/SHA256SUMS-0.1.5.txt)
+A telepítő újrafuttatáskor ellenőrzi a meglévő fájlokat. Hiányos mappa esetén javítást ajánl és megőrzi az előző mappát. Írási hiba esetén kiírja a Windows hibakódját. Az x64-es csomag a támogatott processzorokon automatikusan a gyorsított felismerőt választja.
 
-Ebben a tárban a telepítőket és a hozzájuk tartozó útmutatókat találod. A GitHub által készített forrásarchívumokban nincs alkalmazás.
+A Mac-változathoz igazított felületen állítható a bal vagy jobb Ctrl, az előtöltés, a hosszabb diktálások szüneteinél induló feldolgozás és a szótár használata. Az átirat a gomb felengedése után egyben kerül a mezőbe.
+
+1. Próbáld ki a **Próbadiktálás** és a **Leállítás** gombbal.
+2. Kapcsold be a **Diktálás más alkalmazásokban** lehetőséget minden indításkor.
+3. Kattints egy üres Jegyzettömb-dokumentumba. Tartsd nyomva a kiválasztott Ctrl gombot, majd a kék sáv után beszélj. Közben ne mozgasd az egeret. Engedd fel a gombot, és várd meg az átírást.
+
+A program a célalkalmazás által elérhetővé tett szerkesztőbe tud írni. Az üzenetet mindig te küldöd el. Az automatizált próbák gépi magyar hangmintát használnak. A saját mikrofont és az egyes chatprogramok szerkesztőjét külön próbáld ki.
+
+## Mac
+
+A DMG megnyitása után húzd a Diktalo alkalmazást az Applications mappába. Indítsd el onnan. Frissítésnél lépj ki a korábbi példányból, és az eredeti helyére másold az újat. A meglévő gyorsbillentyű megmarad. A macOS újra kérheti a mikrofont és a Kisegítő lehetőségeket. Ez utóbbi más alkalmazások felületéhez is hozzáférést biztosít.
+
+## Választható automatikus letöltés
+
+A 0.1.6-os kiadástól a Mac menüsorában vagy a Windows főablakában engedélyezheted a napi verzióellenőrzést és az új telepítő letöltését. Alapból ki van kapcsolva. A telepítést a Letöltések mappából te indíthatod el. A felismerés továbbra is offline fut.
+
+A Mac-alkalmazás tesztaláírással, Apple-hitelesítés nélkül készült. A Windows-próbaverziók kiadói aláírás nélkül érhetők el. A frissítési jegyzék külön aláírása a fájl épségének ellenőrzésére szolgál. Ellenőrizd az eredetet és a [SHA-256 összegeket](https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.6/SHA256SUMS-0.1.6.txt). Ha a rendszer veszélyesnek vagy sérültnek jelzi a fájlt, ne indítsd el, és hagyd bekapcsolva a számítógép védelmét.
+
+A [Windows ARM64 és x64 automatizált tesztjei](https://github.com/Profitod7/diktalo-releases/actions/runs/49134254614) sikeresen lefutottak. Ezek külön tesztmappában vizsgálták a hiányos és ismételt telepítést, az alkalmazás elindulását, az aláírás-ellenőrzést és két gépi magyar beszédminta átírását.
