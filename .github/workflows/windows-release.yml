@@ -1,0 +1,74 @@
+name: Diktáló Windows 0.1.6
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-11-arm
+            cpu: arm64
+            sha: ea33e2bdedae5403a8a8c15552099605132cf54e9f166e6e088bf707e577066e
+          - runner: windows-2025
+            cpu: x64
+            sha: 9abf331a23cb9800334453de674ff96820bffea30d886438da3ad124238d55e3
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    steps:
+      - name: Natív telepítés, ismételt indítás és magyar átírás
+        shell: pwsh
+        env:
+          CPU: ${{ matrix.cpu }}
+          DIGEST: ${{ matrix.sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $native = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
+          if ($native -ne $env:CPU) { throw "Eltérő gép $native" }
+          Write-Host "Windows $native"
+          $file = "Diktalo-Windows-$env:CPU-0.1.6-preview.exe"
+          curl.exe -fsSL --retry 3 "https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.6/$file" -o $file
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash $file).Hash -ne $env:DIGEST) { throw "Hibás fájl" }
+          $process = Start-Process -FilePath (Resolve-Path $file) -ArgumentList '--check-install' -PassThru -Wait
+          if ($process.ExitCode -ne 0) { throw "Telepítési hiba $($process.ExitCode)" }
+          Write-Host 'Hiányos mappa javítása, ismételt telepítés és az összes fájl egyezése rendben.'
+          $dir = Join-Path $env:LOCALAPPDATA "Diktalo-test-0.1.6-$env:CPU"
+          $app = Join-Path $dir Diktalo.exe
+          if ((Get-FileHash (Join-Path $dir model.bin)).Hash -ne '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2') { throw 'Eltérő modell' }
+          $process = Start-Process -FilePath $app -ArgumentList '--self-test' -PassThru -Wait
+          if ($process.ExitCode -ne 0) { throw "Felismerési vagy felületi hiba $($process.ExitCode)" }
+          Write-Host 'Aláírt frissítési próba, hibás aláírás elutasítása, felület, előtöltés és két szintetikus magyar hangrész átírása rendben.'
+          $process = Start-Process -FilePath $app -PassThru
+          try {
+            if (!$process.WaitForInputIdle(20000)) { throw 'Az ablak nem válaszol.' }
+            $process.Refresh()
+            if (!$process.MainWindowHandle -or $process.MainWindowTitle -notmatch '0\.1\.6') { throw 'A Diktáló ablaka nem nyílt meg.' }
+            Add-Type -AssemblyName System.Drawing
+            Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public class View {
+              [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window,IntPtr hdc,uint mode);
+              [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr window,out RECT r);
+              [StructLayout(LayoutKind.Sequential)] public struct RECT { public int x,y,w,h; }
+          }
+          '@
+            $r = New-Object View+RECT
+            if (![View]::GetClientRect($process.MainWindowHandle,[ref]$r)) { throw "Ablakméret" }
+            $bmp = [System.Drawing.Bitmap]::new($r.w,$r.h)
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $dc = $g.GetHdc()
+            try { if (![View]::PrintWindow($process.MainWindowHandle,$dc,3)) { throw 'Ablakrajzolás' } }
+            finally { $g.ReleaseHdc($dc); $g.Dispose() }
+            $bmp.Save((Join-Path $PWD 'diktalo.png'),[System.Drawing.Imaging.ImageFormat]::Png)
+            $bmp.Dispose()
+          } finally { if (!$process.HasExited) { $null = $process.CloseMainWindow() } }
+          if (!$process.WaitForExit(15000) -or $process.ExitCode -ne 0) { throw 'Kilépési hiba' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: diktalo-${{ matrix.cpu }}
+          path: diktalo.png
+          retention-days: 5
+          if-no-files-found: error
