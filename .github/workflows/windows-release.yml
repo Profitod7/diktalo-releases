@@ -21,11 +21,11 @@ jobs:
           - runner: windows-11-arm
             cpu: arm64
             previous: 3c03a0023bb52a89abc260be9d5077776cf2192b6baa4da9b8e84aa10de2e052
-            sha: a438e0e8e87d11a8b21d973e42c31cd8c977b5bf28f4a3ba1e1581299515e77e
+            sha: 5d68690d9ebdf2981bec39ab73214d2edd6fc0d6181e93120842baff0dfb15c4
           - runner: windows-2025
             cpu: x64
             previous: 18ff4c98fde3fe04fb703c7e7a02a815275663e57ecea78dfd97138bb19dec34
-            sha: 43a171e61293afaed92c886d50f4e8383fa1cbcf0d5897e8c3755e388ce2bcc1
+            sha: a10f063b89db6ba5e81aef4ead4bc5d6e4706e9c366a1ef2571f0e035507f1cc
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 22
     steps:
@@ -36,7 +36,7 @@ jobs:
           DIGEST: ${{ matrix.sha }}
           COMPARE: ${{ inputs.compare }}
           PREVIOUS: ${{ matrix.previous }}
-          RELEASE: ${{ inputs.candidate && 'v0.1.10-rc.1' || 'v0.1.10' }}
+          RELEASE: ${{ inputs.candidate && 'v0.1.10-rc.2' || 'v0.1.10' }}
         run: |
           $ErrorActionPreference = 'Stop'
           $native = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
@@ -87,6 +87,7 @@ jobs:
               [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr w,uint m,IntPtr wp,IntPtr lp);
               [DllImport("user32.dll")] public static extern IntPtr GetLastActivePopup(IntPtr w);
               [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr w,int id);
+              [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr w);
               [StructLayout(LayoutKind.Sequential)] public struct RECT { public int x,y,w,h; }
           }
           '@
@@ -111,6 +112,14 @@ jobs:
             }
             if ($i -eq 100) { throw 'Nem érhető el a CPU / GPU teszt' }
             Save-WindowImage $panel 'teszt.png'
+            $copyButton = [View]::GetDlgItem($panel,433)
+            if (!$copyButton -or [View]::IsWindowEnabled($copyButton)) { throw 'Üres eredmény másolható' }
+            $null = [View]::PostMessageW($panel,273,1,0)
+            for ($n=0; $n -lt 600 -and ![View]::IsWindowEnabled($copyButton); $n++) { Start-Sleep -Milliseconds 500 }
+            if ($n -eq 600) { throw 'Nem készült el a tesztösszesítés' }
+            Save-WindowImage $panel 'eredmeny.png'
+            # Run a second time and check cancellation without touching the user's microphone.
+
             $null = [View]::PostMessageW($panel,273,1,0)
             Start-Sleep -Milliseconds 400
             $null = [View]::PostMessageW($panel,16,0,0)
@@ -127,5 +136,6 @@ jobs:
             timing.txt
             baseline.txt
             teszt.png
+            eredmeny.png
           retention-days: 5
           if-no-files-found: error
