@@ -20,12 +20,12 @@ jobs:
         include:
           - runner: windows-11-arm
             cpu: arm64
-            portable: 564064821a87a4e96d95a075b5130b5f935a84364574d89f1856a8e68994a837
-            sha: e77d6953f0c46459ee2681536fe793ef1762499a7de4c44401eac2846fb23800
+            portable: e586b70437d00b51106281e58d10c2e5fc77536be9de43b1e2ac1bf471a2f7cf
+            sha: 3c03a0023bb52a89abc260be9d5077776cf2192b6baa4da9b8e84aa10de2e052
           - runner: windows-2025
             cpu: x64
-            portable: 4f9485c46815e6d16afd0af644df0f92c1cce7d76f24db1e018f412707c2c0f6
-            sha: 05226158e912f476f11f2ed72812df8532ec727ee20fb4bab92608ad5bcae8f6
+            portable: 639d8bb11fcd4521bafd510ecd214acdadf00b931856b7787d1b3823c45e8b31
+            sha: 18ff4c98fde3fe04fb703c7e7a02a815275663e57ecea78dfd97138bb19dec34
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 22
     steps:
@@ -36,7 +36,7 @@ jobs:
           DIGEST: ${{ matrix.sha }}
           BASELINE: ${{ inputs.baseline }}
           PORTABLE: ${{ matrix.portable }}
-          RELEASE: ${{ inputs.candidate && 'v0.1.9-rc.2' || 'v0.1.9' }}
+          RELEASE: ${{ inputs.candidate && 'v0.1.9-rc.3' || 'v0.1.9' }}
         run: |
           $ErrorActionPreference = 'Stop'
           $native = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
