@@ -1,4 +1,4 @@
-name: Diktáló Windows 0.1.7
+name: Diktáló Windows 0.1.8
 on:
   workflow_dispatch:
 permissions:
@@ -11,10 +11,10 @@ jobs:
         include:
           - runner: windows-11-arm
             cpu: arm64
-            sha: 0b6638de163fa11411808f6a5dc40edcbefedec406398368e7311edb908dc9bf
+            sha: f6dbdf094bc656baabfc67dd6966272c243a0ad33d11ac6b5e9d1f3a69c727d3
           - runner: windows-2025
             cpu: x64
-            sha: c0c9b0c870aef8e99ec85c5a4ba1a91401dde4810fbb6e6321e370463cebc1f8
+            sha: 80907d2c48e327cb263a5e006fdc485726af72af037a88460d6c6294c779acc6
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 12
     steps:
@@ -28,24 +28,25 @@ jobs:
           $native = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
           if ($native -ne $env:CPU) { throw "Eltérő gép $native" }
           Write-Host "Windows $native"
-          $file = "Diktalo-Windows-$env:CPU-0.1.7-preview.exe"
-          curl.exe -fsSL --retry 3 "https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.7/$file" -o $file
+          $file = "Diktalo-Windows-$env:CPU-0.1.8-preview.exe"
+          curl.exe -fsSL --retry 3 "https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.8/$file" -o $file
           if ($LASTEXITCODE -ne 0 -or (Get-FileHash $file).Hash -ne $env:DIGEST) { throw "Hibás fájl" }
           $process = Start-Process -FilePath (Resolve-Path $file) -ArgumentList '--check-install' -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Telepítési hiba $($process.ExitCode)" }
           Write-Host 'Hiányos mappa javítása, ismételt telepítés és az összes fájl egyezése rendben.'
-          $dir = Join-Path $env:LOCALAPPDATA "Diktalo-test-0.1.7-$env:CPU"
+          $dir = Join-Path $env:LOCALAPPDATA "Diktalo-test-0.1.8-$env:CPU"
           $app = Join-Path $dir Diktalo.exe
           if ((Get-FileHash (Join-Path $dir model.bin)).Hash -ne '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2') { throw 'Eltérő modell' }
           Write-Host "Felismerő mérete $((Get-Item $app).Length)"
-          $process = Start-Process -FilePath $app -ArgumentList '--self-test' -PassThru -Wait
+          $process = Start-Process -FilePath $app -ArgumentList '--self-test' -PassThru -Wait -RedirectStandardOutput 'timing.txt'
           if ($process.ExitCode -ne 0) { throw "Felismerési vagy felületi hiba $($process.ExitCode)" }
+          Get-Content 'timing.txt' | Write-Host
           Write-Host 'Aláírt frissítési próba, hibás aláírás elutasítása, felület, előtöltés és két szintetikus magyar hangrész átírása rendben.'
           $process = Start-Process -FilePath $app -PassThru
           try {
             if (!$process.WaitForInputIdle(20000)) { throw 'Az ablak nem válaszol.' }
             $process.Refresh()
-            if (!$process.MainWindowHandle -or $process.MainWindowTitle -notmatch '0\.1\.7') { throw 'A Diktáló ablaka nem nyílt meg.' }
+            if (!$process.MainWindowHandle -or $process.MainWindowTitle -notmatch '0\.1\.8') { throw 'A Diktáló ablaka nem nyílt meg.' }
             Add-Type -AssemblyName System.Drawing
             Add-Type -TypeDefinition @'
           using System;
