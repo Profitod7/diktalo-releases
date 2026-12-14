@@ -1,6 +1,15 @@
-name: Diktáló Windows 0.1.8
+name: Diktáló Windows 0.1.9
 on:
   workflow_dispatch:
+    inputs:
+      candidate_arm64:
+        description: Optional staging asset ID (arm64)
+        type: string
+        required: false
+      candidate_x64:
+        description: Optional staging asset ID (x64)
+        type: string
+        required: false
 permissions:
   contents: read
 jobs:
@@ -11,10 +20,10 @@ jobs:
         include:
           - runner: windows-11-arm
             cpu: arm64
-            sha: f6dbdf094bc656baabfc67dd6966272c243a0ad33d11ac6b5e9d1f3a69c727d3
+            sha: 91a40992423f5129596379f4f83820e0008c816b88f6a5e3fe1a3dcf779de11c
           - runner: windows-2025
             cpu: x64
-            sha: 80907d2c48e327cb263a5e006fdc485726af72af037a88460d6c6294c779acc6
+            sha: bd90a75aeee716916745b2d2f4f865c0decdefbc725e647075118fdd48810fea
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 12
     steps:
@@ -23,30 +32,40 @@ jobs:
         env:
           CPU: ${{ matrix.cpu }}
           DIGEST: ${{ matrix.sha }}
+          CANDIDATE: ${{ matrix.cpu == 'arm64' && inputs.candidate_arm64 || inputs.candidate_x64 }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
           $native = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
           if ($native -ne $env:CPU) { throw "Eltérő gép $native" }
           Write-Host "Windows $native"
-          $file = "Diktalo-Windows-$env:CPU-0.1.8-preview.exe"
-          curl.exe -fsSL --retry 3 "https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.8/$file" -o $file
-          if ($LASTEXITCODE -ne 0 -or (Get-FileHash $file).Hash -ne $env:DIGEST) { throw "Hibás fájl" }
+          $file = "Diktalo-Windows-$env:CPU-0.1.9-preview.exe"
+          if ($env:CANDIDATE) {
+            if ($env:CANDIDATE -notmatch '^[0-9]+$') { throw 'Érvénytelen azonosító' }
+            gh api "repos/Profitod7/diktalo-releases/releases/assets/$env:CANDIDATE" -H "Accept: application/octet-stream" > $file
+          } else {
+            curl.exe -fsSL --retry 3 "https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.9/$file" -o $file
+          }
+          $code = $LASTEXITCODE
+          Remove-Item Env:GH_TOKEN
+          if ($code -ne 0 -or (Get-FileHash $file).Hash -ne $env:DIGEST) { throw "Hibás fájl" }
           $process = Start-Process -FilePath (Resolve-Path $file) -ArgumentList '--check-install' -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Telepítési hiba $($process.ExitCode)" }
           Write-Host 'Hiányos mappa javítása, ismételt telepítés és az összes fájl egyezése rendben.'
-          $dir = Join-Path $env:LOCALAPPDATA "Diktalo-test-0.1.8-$env:CPU"
+          $dir = Join-Path $env:LOCALAPPDATA "Diktalo-test-0.1.9-$env:CPU"
           $app = Join-Path $dir Diktalo.exe
           if ((Get-FileHash (Join-Path $dir model.bin)).Hash -ne '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2') { throw 'Eltérő modell' }
           Write-Host "Felismerő mérete $((Get-Item $app).Length)"
           $process = Start-Process -FilePath $app -ArgumentList '--self-test' -PassThru -Wait -RedirectStandardOutput 'timing.txt'
           if ($process.ExitCode -ne 0) { throw "Felismerési vagy felületi hiba $($process.ExitCode)" }
-          Get-Content 'timing.txt' | Write-Host
+          Get-Content 'timing.txt' -Encoding utf8 | Write-Host
+          if ((Select-String '^.+ sample=' 'timing.txt').Count -ne 6) { throw 'Hiányos mérés' }
           Write-Host 'Aláírt frissítési próba, hibás aláírás elutasítása, felület, előtöltés és két szintetikus magyar hangrész átírása rendben.'
           $process = Start-Process -FilePath $app -PassThru
           try {
             if (!$process.WaitForInputIdle(20000)) { throw 'Az ablak nem válaszol.' }
             $process.Refresh()
-            if (!$process.MainWindowHandle -or $process.MainWindowTitle -notmatch '0\.1\.8') { throw 'A Diktáló ablaka nem nyílt meg.' }
+            if (!$process.MainWindowHandle -or $process.MainWindowTitle -notmatch '0\.1\.9') { throw 'A Diktáló ablaka nem nyílt meg.' }
             Add-Type -AssemblyName System.Drawing
             Add-Type -TypeDefinition @'
           using System;
@@ -71,6 +90,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: diktalo-${{ matrix.cpu }}
-          path: diktalo.png
+          path: |
+            diktalo.png
+            timing.txt
           retention-days: 5
           if-no-files-found: error
