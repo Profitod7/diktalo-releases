@@ -1,4 +1,4 @@
-name: Diktáló Windows 0.1.9
+name: Diktáló Windows 0.1.10
 on:
   workflow_dispatch:
     inputs:
@@ -6,10 +6,10 @@ on:
         description: Use the public release candidate
         type: boolean
         default: false
-      baseline:
-        description: Test the included compatibility CPU build
+      compare:
+        description: Compare against the published 0.1.9 installer on the same host
         type: boolean
-        default: false
+        default: true
 permissions:
   contents: read
 jobs:
@@ -20,12 +20,12 @@ jobs:
         include:
           - runner: windows-11-arm
             cpu: arm64
-            portable: e586b70437d00b51106281e58d10c2e5fc77536be9de43b1e2ac1bf471a2f7cf
-            sha: 3c03a0023bb52a89abc260be9d5077776cf2192b6baa4da9b8e84aa10de2e052
+            previous: 3c03a0023bb52a89abc260be9d5077776cf2192b6baa4da9b8e84aa10de2e052
+            sha: a438e0e8e87d11a8b21d973e42c31cd8c977b5bf28f4a3ba1e1581299515e77e
           - runner: windows-2025
             cpu: x64
-            portable: 639d8bb11fcd4521bafd510ecd214acdadf00b931856b7787d1b3823c45e8b31
-            sha: 18ff4c98fde3fe04fb703c7e7a02a815275663e57ecea78dfd97138bb19dec34
+            previous: 18ff4c98fde3fe04fb703c7e7a02a815275663e57ecea78dfd97138bb19dec34
+            sha: 43a171e61293afaed92c886d50f4e8383fa1cbcf0d5897e8c3755e388ce2bcc1
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 22
     steps:
@@ -34,67 +34,49 @@ jobs:
         env:
           CPU: ${{ matrix.cpu }}
           DIGEST: ${{ matrix.sha }}
-          BASELINE: ${{ inputs.baseline }}
-          PORTABLE: ${{ matrix.portable }}
-          RELEASE: ${{ inputs.candidate && 'v0.1.9-rc.3' || 'v0.1.9' }}
+          COMPARE: ${{ inputs.compare }}
+          PREVIOUS: ${{ matrix.previous }}
+          RELEASE: ${{ inputs.candidate && 'v0.1.10-rc.1' || 'v0.1.10' }}
         run: |
           $ErrorActionPreference = 'Stop'
           $native = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
           if ($native -ne $env:CPU) { throw "Eltérő gép $native" }
           Write-Host "Windows $native"
-          $file = "Diktalo-Windows-$env:CPU-0.1.9-preview.exe"
+          $file = "Diktalo-Windows-$env:CPU-0.1.10-preview.exe"
           curl.exe -fsSL --retry 3 "https://github.com/Profitod7/diktalo-releases/releases/download/$env:RELEASE/$file" -o $file
           $code = $LASTEXITCODE
           if ($code -ne 0 -or (Get-FileHash $file).Hash -ne $env:DIGEST) { throw "Hibás fájl" }
           $process = Start-Process -FilePath (Resolve-Path $file) -ArgumentList '--check-install' -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Telepítési hiba $($process.ExitCode)" }
           Write-Host 'Hiányos mappa javítása, ismételt telepítés és az összes fájl egyezése rendben.'
-          $dir = Join-Path $env:LOCALAPPDATA "Diktalo-test-0.1.9-$env:CPU"
+          $dir = Join-Path $env:LOCALAPPDATA "Diktalo-test-0.1.10-$env:CPU"
           $app = Join-Path $dir Diktalo.exe
           if ((Get-FileHash (Join-Path $dir model.bin)).Hash -ne '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2') { throw 'Eltérő modell' }
-          if ($env:BASELINE -eq 'true') {
-            # Exercise the standard CPU path from the same verified installer
-            # even on hosts where the installer normally selects AVX2 or DotProd.
-            Add-Type -TypeDefinition @'
-          using System;
-          using System.Runtime.InteropServices;
-          public class StandardBuild {
-              [DllImport("kernel32.dll",CharSet=CharSet.Unicode)] static extern IntPtr LoadLibraryExW(string path, IntPtr file, uint flags);
-              [DllImport("kernel32.dll")] static extern IntPtr FindResourceW(IntPtr m, IntPtr id, IntPtr type);
-              [DllImport("kernel32.dll")] static extern int SizeofResource(IntPtr m, IntPtr res);
-              [DllImport("kernel32.dll")] static extern IntPtr LoadResource(IntPtr m, IntPtr res);
-              [DllImport("kernel32.dll")] static extern IntPtr LockResource(IntPtr h);
-              [DllImport("kernel32.dll")] static extern bool FreeLibrary(IntPtr m);
-              public static byte[] Read(string path) {
-                  IntPtr m=LoadLibraryExW(path,IntPtr.Zero,2);
-                  if(m==IntPtr.Zero) throw new Exception("package");
-                  try {
-                      IntPtr r=FindResourceW(m,(IntPtr)201,(IntPtr)10);
-                      int n=SizeofResource(m,r);
-                      if(n<100000 || n>16000000) throw new Exception("size");
-                      var data=new byte[n];
-                      Marshal.Copy(LockResource(LoadResource(m,r)),data,0,n);
-                      return data;
-                  } finally { FreeLibrary(m); }
-              }
+          if ($env:COMPARE -eq 'true') {
+            $old = "Diktalo-Windows-$env:CPU-0.1.9-preview.exe"
+            curl.exe -fsSL --retry 3 "https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.9/$old" -o $old
+            if ($LASTEXITCODE -ne 0 -or (Get-FileHash $old).Hash -ne $env:PREVIOUS) { throw 'Eltérő 0.1.9' }
+            $prev = Start-Process -FilePath (Resolve-Path $old) -ArgumentList '--check-install' -PassThru -Wait
+            if ($prev.ExitCode -ne 0) { throw 'A 0.1.9 nem települt' }
+            $oldApp = Join-Path $env:LOCALAPPDATA "Diktalo-test-0.1.9-$env:CPU\Diktalo.exe"
+            $prev = Start-Process -FilePath $oldApp -ArgumentList '--self-test' -PassThru -Wait -RedirectStandardOutput 'baseline.txt'
+            if ($prev.ExitCode -ne 0 -or (Select-String '^.+ sample=' 'baseline.txt').Count -ne 6) { throw 'A 0.1.9 mérése hiányos' }
+            Write-Host '0.1.9'
+            Get-Content 'baseline.txt' -Encoding utf8 | Write-Host
           }
-          '@
-            $app = Join-Path $dir Diktalo-compat.exe
-            [IO.File]::WriteAllBytes($app,[StandardBuild]::Read((Resolve-Path $file).Path))
-            if ((Get-FileHash $app).Hash -ne $env:PORTABLE) { throw 'Eltérő alapkiadás' }
-            Write-Host 'A kompatibilitási processzoros változat mérése'
-          }
+          Write-Host '0.1.10'
           Write-Host "Felismerő mérete $((Get-Item $app).Length)"
           $process = Start-Process -FilePath $app -ArgumentList '--self-test' -PassThru -Wait -RedirectStandardOutput 'timing.txt'
           if ($process.ExitCode -ne 0) { throw "Felismerési vagy felületi hiba $($process.ExitCode)" }
           Get-Content 'timing.txt' -Encoding utf8 | Write-Host
           if ((Select-String '^.+ sample=' 'timing.txt').Count -ne 6) { throw 'Hiányos mérés' }
+          if (!(Select-String '^diagnostic CPU=\d+ exact=\d+ errors=\d+ words=25 Vulkan=\d+$' 'timing.txt')) { throw 'A mérési összesítés hiányzik' }
           Write-Host 'Aláírt frissítési próba, hibás aláírás elutasítása, felület, előtöltés és két szintetikus magyar hangrész átírása rendben.'
           $process = Start-Process -FilePath $app -PassThru
           try {
             if (!$process.WaitForInputIdle(20000)) { throw 'Az ablak nem válaszol.' }
             $process.Refresh()
-            if (!$process.MainWindowHandle -or $process.MainWindowTitle -notmatch '0\.1\.9') { throw 'A Diktáló ablaka nem nyílt meg.' }
+            if (!$process.MainWindowHandle -or $process.MainWindowTitle -notmatch '0\.1\.10') { throw 'A Diktáló ablaka nem nyílt meg.' }
             Add-Type -AssemblyName System.Drawing
             Add-Type -TypeDefinition @'
           using System;
@@ -102,18 +84,39 @@ jobs:
           public class View {
               [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window,IntPtr hdc,uint mode);
               [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr window,out RECT r);
+              [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr w,uint m,IntPtr wp,IntPtr lp);
+              [DllImport("user32.dll")] public static extern IntPtr GetLastActivePopup(IntPtr w);
+              [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr w,int id);
               [StructLayout(LayoutKind.Sequential)] public struct RECT { public int x,y,w,h; }
           }
           '@
+            $main = $process.MainWindowHandle
+            function Save-WindowImage([IntPtr] $window,[string] $fileName) {
             $r = New-Object View+RECT
-            if (![View]::GetClientRect($process.MainWindowHandle,[ref]$r)) { throw "Ablakméret" }
+            if (![View]::GetClientRect($window,[ref]$r)) { throw "Ablakméret" }
             $bmp = [System.Drawing.Bitmap]::new($r.w,$r.h)
             $g = [System.Drawing.Graphics]::FromImage($bmp)
             $dc = $g.GetHdc()
-            try { if (![View]::PrintWindow($process.MainWindowHandle,$dc,3)) { throw 'Ablakrajzolás' } }
+            try { if (![View]::PrintWindow($window,$dc,3)) { throw 'Ablakrajzolás' } }
             finally { $g.ReleaseHdc($dc); $g.Dispose() }
-            $bmp.Save((Join-Path $PWD 'diktalo.png'),[System.Drawing.Imaging.ImageFormat]::Png)
+            $bmp.Save((Join-Path $PWD $fileName),[System.Drawing.Imaging.ImageFormat]::Png)
             $bmp.Dispose()
+            }
+            Save-WindowImage $main 'diktalo.png'
+            if (![View]::PostMessageW($main,273,115,0)) { throw 'A tesztablak nem indult' }
+            for ($i=0; $i -lt 100; $i++) {
+              Start-Sleep -Milliseconds 100
+              $panel = [View]::GetLastActivePopup($main)
+              if ($panel -ne $main -and [View]::GetDlgItem($panel,434) -ne [IntPtr]::Zero) { break }
+            }
+            if ($i -eq 100) { throw 'Nem érhető el a CPU / GPU teszt' }
+            Save-WindowImage $panel 'teszt.png'
+            $null = [View]::PostMessageW($panel,273,1,0)
+            Start-Sleep -Milliseconds 400
+            $null = [View]::PostMessageW($panel,16,0,0)
+            for ($i=0; $i -lt 200 -and [View]::GetLastActivePopup($main) -ne $main; $i++) { Start-Sleep -Milliseconds 100 }
+            if ($i -eq 200) { throw 'A teszt megszakítása sikertelen' }
+            $process.Refresh()
           } finally { if (!$process.HasExited) { $null = $process.CloseMainWindow() } }
           if (!$process.WaitForExit(15000) -or $process.ExitCode -ne 0) { throw 'Kilépési hiba' }
       - uses: actions/upload-artifact@v4
@@ -122,5 +125,7 @@ jobs:
           path: |
             diktalo.png
             timing.txt
+            baseline.txt
+            teszt.png
           retention-days: 5
           if-no-files-found: error
