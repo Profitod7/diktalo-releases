@@ -6,6 +6,10 @@ on:
         description: Use the public release candidate
         type: boolean
         default: false
+      baseline:
+        description: Test the included compatibility CPU build
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -16,18 +20,22 @@ jobs:
         include:
           - runner: windows-11-arm
             cpu: arm64
+            portable: 4061f55d86678feb8b8518dd7c09337e8f1e65347612a0fd76f73616ab4a3f12
             sha: 91a40992423f5129596379f4f83820e0008c816b88f6a5e3fe1a3dcf779de11c
           - runner: windows-2025
             cpu: x64
+            portable: 9d36c87c86b545cf4bb64e0e72c932217996cdcd151d8262b85a7530522d570a
             sha: bd90a75aeee716916745b2d2f4f865c0decdefbc725e647075118fdd48810fea
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 12
+    timeout-minutes: 22
     steps:
       - name: Natív telepítés, ismételt indítás és magyar átírás
         shell: pwsh
         env:
           CPU: ${{ matrix.cpu }}
           DIGEST: ${{ matrix.sha }}
+          BASELINE: ${{ inputs.baseline }}
+          PORTABLE: ${{ matrix.portable }}
           RELEASE: ${{ inputs.candidate && 'v0.1.9-rc.1' || 'v0.1.9' }}
         run: |
           $ErrorActionPreference = 'Stop'
@@ -44,6 +52,38 @@ jobs:
           $dir = Join-Path $env:LOCALAPPDATA "Diktalo-test-0.1.9-$env:CPU"
           $app = Join-Path $dir Diktalo.exe
           if ((Get-FileHash (Join-Path $dir model.bin)).Hash -ne '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2') { throw 'Eltérő modell' }
+          if ($env:BASELINE -eq 'true') {
+            # Exercise the standard CPU path from the same verified installer
+            # even on hosts where the installer normally selects AVX2 or DotProd.
+            Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public class StandardBuild {
+              [DllImport("kernel32.dll",CharSet=CharSet.Unicode)] static extern IntPtr LoadLibraryExW(string path, IntPtr file, uint flags);
+              [DllImport("kernel32.dll")] static extern IntPtr FindResourceW(IntPtr m, IntPtr id, IntPtr type);
+              [DllImport("kernel32.dll")] static extern int SizeofResource(IntPtr m, IntPtr res);
+              [DllImport("kernel32.dll")] static extern IntPtr LoadResource(IntPtr m, IntPtr res);
+              [DllImport("kernel32.dll")] static extern IntPtr LockResource(IntPtr h);
+              [DllImport("kernel32.dll")] static extern bool FreeLibrary(IntPtr m);
+              public static byte[] Read(string path) {
+                  IntPtr m=LoadLibraryExW(path,IntPtr.Zero,2);
+                  if(m==IntPtr.Zero) throw new Exception("package");
+                  try {
+                      IntPtr r=FindResourceW(m,(IntPtr)201,(IntPtr)10);
+                      int n=SizeofResource(m,r);
+                      if(n<100000 || n>16000000) throw new Exception("size");
+                      var data=new byte[n];
+                      Marshal.Copy(LockResource(LoadResource(m,r)),data,0,n);
+                      return data;
+                  } finally { FreeLibrary(m); }
+              }
+          }
+          '@
+            $app = Join-Path $dir Diktalo-compat.exe
+            [IO.File]::WriteAllBytes($app,[StandardBuild]::Read((Resolve-Path $file).Path))
+            if ((Get-FileHash $app).Hash -ne $env:PORTABLE) { throw 'Eltérő alapkiadás' }
+            Write-Host 'A kompatibilitási processzoros változat mérése'
+          }
           Write-Host "Felismerő mérete $((Get-Item $app).Length)"
           $process = Start-Process -FilePath $app -ArgumentList '--self-test' -PassThru -Wait -RedirectStandardOutput 'timing.txt'
           if ($process.ExitCode -ne 0) { throw "Felismerési vagy felületi hiba $($process.ExitCode)" }
