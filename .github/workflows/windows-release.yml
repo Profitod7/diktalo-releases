@@ -2,14 +2,10 @@ name: Diktáló Windows 0.1.9
 on:
   workflow_dispatch:
     inputs:
-      candidate_arm64:
-        description: Optional staging asset ID (arm64)
-        type: string
-        required: false
-      candidate_x64:
-        description: Optional staging asset ID (x64)
-        type: string
-        required: false
+      candidate:
+        description: Use the public release candidate
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -32,22 +28,15 @@ jobs:
         env:
           CPU: ${{ matrix.cpu }}
           DIGEST: ${{ matrix.sha }}
-          CANDIDATE: ${{ matrix.cpu == 'arm64' && inputs.candidate_arm64 || inputs.candidate_x64 }}
-          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.candidate && 'v0.1.9-rc.1' || 'v0.1.9' }}
         run: |
           $ErrorActionPreference = 'Stop'
           $native = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
           if ($native -ne $env:CPU) { throw "Eltérő gép $native" }
           Write-Host "Windows $native"
           $file = "Diktalo-Windows-$env:CPU-0.1.9-preview.exe"
-          if ($env:CANDIDATE) {
-            if ($env:CANDIDATE -notmatch '^[0-9]+$') { throw 'Érvénytelen azonosító' }
-            gh api "repos/Profitod7/diktalo-releases/releases/assets/$env:CANDIDATE" -H "Accept: application/octet-stream" > $file
-          } else {
-            curl.exe -fsSL --retry 3 "https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.9/$file" -o $file
-          }
+          curl.exe -fsSL --retry 3 "https://github.com/Profitod7/diktalo-releases/releases/download/$env:RELEASE/$file" -o $file
           $code = $LASTEXITCODE
-          Remove-Item Env:GH_TOKEN
           if ($code -ne 0 -or (Get-FileHash $file).Hash -ne $env:DIGEST) { throw "Hibás fájl" }
           $process = Start-Process -FilePath (Resolve-Path $file) -ArgumentList '--check-install' -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Telepítési hiba $($process.ExitCode)" }
