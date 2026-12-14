@@ -1,75 +1,49 @@
-# Diktáló 0.1.9
+# Diktáló 0.1.10 Windowsra
 
 **[Letöltés és telepítési útmutató](https://diktalo.profitod.hu/)**
 
 | Számítógép | Telepítő |
 | --- | --- |
-| Windows 11, ARM-alapú processzor, például Snapdragon | [Windows ARM64](https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.9/Diktalo-Windows-arm64-0.1.9-preview.exe) |
-| Windows 10 vagy 11, 64 bites Intel vagy AMD | [Windows x64](https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.9/Diktalo-Windows-x64-0.1.9-preview.exe) |
-| Apple chipes Mac, macOS 14 vagy újabb | [Mac](https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.9/Diktalo-Mac-0.1.9.dmg) |
+| Windows 11, ARM-alapú processzor, például Snapdragon | [Windows ARM64 0.1.10](https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.10/Diktalo-Windows-arm64-0.1.10-preview.exe) |
+| Windows 10 vagy 11, 64 bites Intel vagy AMD | [Windows x64 0.1.10](https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.10/Diktalo-Windows-x64-0.1.10-preview.exe) |
+| Apple chipes Mac, macOS 14 vagy újabb | [Mac 0.1.9](https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.9/Diktalo-Mac-0.1.9.dmg) |
 
-## Gyorsabb kezdés és befejezés
+## Rövid üzenetek
 
-Az előtöltött Diktáló indításkor felkészül a felismerésre. A mikrofon csak diktáláskor kapcsol be. Bekapcsolt folyamatos feldolgozással és előtöltéssel a rövid mondat átírása már a záró csendben elkezdődhet. Ha folytatod, a program az új hangot is feldolgozza. A kész szöveg csak a gomb felengedése után kerül a mezőbe.
+Az Automatikus mód a bizonytalan rövid üzenet elejére egy negyed másodpercnyi csendet illeszthet az ellenőrzéshez. Ehhez nem kell tovább nyomva tartanod a gombot. A felismerő az eredeti felvétel minden szavát megkapja. Ha az új átirat ismétlődést tartalmaz vagy a felismerő bizonytalanabb benne, megmarad az első változat.
 
-A Windows ARM64 és x64 telepítők új, processzorhoz igazított gyorsítást tartalmaznak. A támogatott gépeken a Diktáló automatikusan kipróbálja a Vulkan grafikus gyorsítást. Ha a grafikus motor hibát jelez, a helyi processzor folytatja a munkát.
+A legutóbbi beszédrész átírási ideje mellett a CPU vagy a Vulkan felirat mutatja, melyik eszköz dolgozott. A beállítások, a szótár és a tesztablak magyar ékezeteinek megjelenítését is javítottuk.
 
-## Felismerési módok
+## Próbáld ki a grafikus gyorsítást
 
-Macen a **Továbbiak**, Windowson a **Beállítások** alatt válassz felismerési módot.
+1. A Gépházban a **Rendszer → Névjegy** alatt nézd meg a rendszer típusát. Windows 11-es ARM-alapú gépen töltsd le az ARM64 telepítőt. Lépj ki a korábbi Diktálóból, telepítsd az újat, majd a 0.1.10-es parancsikonnal indítsd el.
+2. Csatlakoztasd a töltőt. A főablakban válaszd a **CPU / GPU teszt → Teszt indítása** lehetőséget. A program ugyanazt a hat beépített magyar mondatot dolgozza fel, először a processzoron, majd ha elérhető, a Vulkan grafikus eszközön. A próba néhány percig tarthat.
+3. Ismételd meg a próbát. A rövidebb idő, a több egyező mondat és a kevesebb szóhiba a kedvezőbb. Ha a GPU mindkét alkalommal gyorsabb és legalább olyan pontos, hagyd üresen a **Diktálás csak processzorral** jelölőnégyzetet. Ha a CPU a jobb, pipáld be.
+4. Az **Eredmény másolása** csak a mérési összesítést helyezi a vágólapra. A program nem kapcsolja be a mikrofont a méréshez, és az eredményt nem küldi el.
 
-- **Automatikus** az alapbeállítás. A rövid üzenetekhez a felvétel hosszához igazítja a feldolgozást.
-- **Gyors** rövid üzeneteknél szűkebb időablakkal dolgozik. Az átirat eltérhet. Ellenőrizd a neveket, dátumokat és összegeket.
-- **Pontos** minden hangrészhez a korábbi teljes időablakot használja.
+Ha nincs érvényes grafikus mérés, a Diktáló tovább működik a processzorral. Ellenőrizd az illesztőprogram frissítéseit a Windows Update-ben vagy a számítógép gyártójánál. [Részletes útmutató](https://diktalo.profitod.hu/#gpu)
 
-A gyorsított módok bizonytalan, üres vagy ismétlődő eredménynél egyszer újra feldolgozhatják a hangot. Ez több időbe telhet. Egy másodpercnél rövidebb várakozás nem minden gépen és mondatnál érhető el. A feldolgozás helyben történik. Az első indítás, a hosszabb szünet nélküli beszéd és a célprogram is befolyásolja a sebességet.
+## A két verzió összehasonlítása
 
-Az előtöltött motor legfeljebb 15 percig marad készenlétben az utolsó átírás után. A használati adatoknál az átírás és a célmező észlelt változása külön látszik, ha az alkalmazás jelzi a változást. A hiányzó mérés önmagában nem jelent sikertelen beillesztést. A Diktáló nem olvassa ki a mező tartalmát.
+A [natív Windows-próbákban](https://github.com/Profitod7/diktalo-releases/actions/runs/49275223528) ugyanazon a tesztgépen egymás után futott a 0.1.9-es és a 0.1.10-es telepítő. Az idő hat rövid, magyar eSpeak NG-mondat processzoros átírásának mediánja, Automatikus módban. A bemelegítés és a célmezőbe írás kimaradt.
 
-Macen bekapcsolhatod az egyszeri próbát gépi hanggal. Egy percen belül kattints egy üres mezőbe és használd a gyorsbillentyűt. A próba nem számít bele a statisztikába. A beillesztett szöveget ellenőrzés után töröld.
+| Windows | 0.1.9 | 0.1.10 | Időcsökkenés | Szóhibák 25 szóból | Egyező mondatok |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ARM64 | 8,24 s | 4,15 s | 50% | 12 → 7 | 3/6 → 3/6 |
+| x64 | 20,17 s | 12,24 s | 39% | 12 → 7 | 3/6 → 3/6 |
 
-A tízperces diktálás, a szünetekben végzett feldolgozás, a saját szótár és a kézi F8-as helyreállítás továbbra is elérhető. A szótár új alakokkal bővült a magyar időpontokhoz és gyakori márkanevekhez.
+A 6,42 másodperces külön hangpróbán az Automatikus mód ARM64-en 4,25 helyett 3,09 másodpercet, x64-en 10,84 helyett 10,06 másodpercet vett igénybe. Ennél a próbánál csak egy kulcsszót ellenőriztünk. A hat rövid mintán az új változat leglassabb átírása 5,66 és 16,45 másodperc volt. Egyes mondatoknál az újraellenőrzés több időt igényelt, például a hatodik mintánál mindkét gépen.
 
-## Mért eredmények
+A kihagyott, betoldott és tévesen felismert szavakat számoltuk össze. Az írásjelek és a kis- és nagybetűk eltérése nem számít. A rövid mintákat a fejlesztés során is használtuk. A valós mikrofonos beszéd, a zaj, a gép terhelése és a grafikus illesztőprogram más eredményt adhat. A tesztgépeken nem mértünk igazolt GPU-gyorsulást. A hat rövid hang egyike sem készült el egy másodpercen belül.
 
-Az egy másodperces célt nem sikerült minden esetben elérni. Az alábbi próba 52 magyar gépi mondattal, Apple M4-es Macen, Gyors módban, a felismerő bemelegítése után készült. A mért idő a felengedéstől az átiratig tart. A célmező frissítése további időt igényelhet.
+## Első diktálás
 
-| A hang lejátszása valós időben | Medián | 1 másodperc alatt | 90. percentilis |
-| --- | ---: | ---: | ---: |
-| Hozzáadott csend nélkül | 530 ms | 46/52 | 1592 ms |
-| 450 ms csenddel, a gomb felengedése előtt | 430 ms | 50/52 | 560 ms |
+Válaszd a **Próbadiktálás** lehetőséget, majd a **Leállítás** gombot. Kapcsold be a diktálást más alkalmazásokban. Kattints a Jegyzettömb üres lapjára, tartsd nyomva a bal vagy jobb Ctrl gombot, majd a kék sáv után beszélj. Engedd fel a gombot, és várd meg az átírást ablakváltás nélkül. Küldés előtt külön ellenőrizd a tagadásokat, a neveket és a számokat.
 
-A második sorban a 450 ms csend megelőzi a mérést. Ezt is beleszámítva 46 átirat készült el egy másodpercen belül. Mindkét próbában 46 mondat egyezett az elvárt szöveggel kisbetűsítés, az írásjelek elhagyása és a számformátumok egységesítése után. A gépi hang nem mutatja meg, hogyan működik a felismerés minden beszélőnél vagy háttérzajban.
-
-A [két natív Windows-próba](https://github.com/Profitod7/diktalo-releases/actions/runs/49270582869) ellenőrizte a telepítést, a javítást, a felület indulását, a frissítési aláírást és a helyi felismerést. A 6,42 másodperces magyar gépi hang feldolgozása a következő ideig tartott, előtöltött motorral, processzoron.
-
-| Windows-tesztgép | Automatikus | Gyors | Pontos |
-| --- | ---: | ---: | ---: |
-| ARM64 | 6,84 s | 4,83 s | 13,42 s |
-| x64 | 7,13 s | 6,67 s | 13,11 s |
-
-A hat különálló rövid eSpeak NG-mondatból mindkét gépen három egyezett az elvárt szöveggel. Mind a hat átírás egy másodpercnél tovább tartott. A Mac és a Windows eltérő géphangot és mintákat használt. A Windows grafikus gyorsításának sebességét fizikai gépen még ellenőrizni kell. Az üzenetet elküldés előtt olvasd át, különösen a neveket, dátumokat és a tagadást.
-
-## Windows
-
-A Gépházban válaszd a Rendszer, majd a Névjegy menüpontot. A Rendszer típusa sor mutatja, melyik telepítőre van szükséged. Ha ARM-os gépen korábban az x64-es változatot használtad, lépj ki belőle, majd a 0.1.9-es ARM64-telepítőt indítsd el. A 0.1.8 a saját mappájában marad. Az új programot a 0.1.9-es parancsikonnal indítsd.
-
-A telepítő újrafuttatáskor ellenőrzi a meglévő fájlokat. Hiányos mappa esetén javítást ajánl és megőrzi az előző mappát. Írási hiba esetén kiírja a Windows hibakódját. Az x64-es csomag a támogatott processzorokon automatikusan a gyorsított felismerőt választja.
-
-A Mac-változathoz igazított felületen állítható a bal vagy jobb Ctrl, az előtöltés, a hosszabb diktálások szüneteinél induló feldolgozás és a szótár használata. Az átirat a gomb felengedése után egyben kerül a mezőbe.
-
-1. A varázslóban válaszd ki a mikrofont és a Ctrl gombot. Kattints a Tovább gombra. Próbáld ki a **Próbadiktálás** és a **Leállítás** gombbal.
-2. Kapcsold be a **Diktálás más alkalmazásokban** lehetőséget, majd kattints a Befejezésre. A Diktáló megjegyzi ezt a kapcsolót. A kis méret gombbal az értesítési területre helyezheted, az X bezárja.
-3. Kattints egy üres Jegyzettömb-dokumentumba. Tartsd nyomva a kiválasztott Ctrl gombot, majd a kék sáv után beszélj. Közben ne mozgasd az egeret. Engedd fel a gombot, és várd meg az átírást.
-
-A program a célalkalmazás által elérhetővé tett szerkesztőbe tud írni. Az üzenetet mindig te küldöd el. Az automatizált próbák gépi magyar hangmintát használnak. A saját mikrofont és az egyes chatprogramok szerkesztőjét külön próbáld ki.
-
-## Mac
-
-A DMG megnyitása után húzd a Diktalo alkalmazást az Applications mappába. Indítsd el onnan. Frissítésnél lépj ki a korábbi példányból, és az eredeti helyére másold az újat. A meglévő gyorsbillentyű megmarad. A macOS újra kérheti a mikrofont és a Kisegítő lehetőségeket. Ez utóbbi más alkalmazások felületéhez is hozzáférést biztosít.
+A [Windows-útmutató](https://diktalo.profitod.hu/Telepites-Windows.txt) a telepített program mellett is megtalálható. A [Mac-kiadás](https://github.com/Profitod7/diktalo-releases/releases/tag/v0.1.9) változatlanul 0.1.9.
 
 ## Választható automatikus letöltés
 
 A 0.1.7-es kiadástól a Mac menüsorában vagy a Windows főablakában engedélyezheted a napi verzióellenőrzést és az új telepítő letöltését. Alapból ki van kapcsolva. A telepítést a Letöltések mappából te indíthatod el. A felismerés továbbra is offline fut.
 
-A Mac-alkalmazás tesztaláírással, Apple-hitelesítés nélkül készült. A Windows-próbaverziók kiadói aláírás nélkül érhetők el. A frissítési jegyzék külön aláírása a fájl épségének ellenőrzésére szolgál. Ellenőrizd az eredetet és a [SHA-256 összegeket](https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.9/SHA256SUMS-0.1.9.txt). Ha a rendszer veszélyesnek vagy sérültnek jelzi a fájlt, ne indítsd el, és hagyd bekapcsolva a számítógép védelmét.
+A Mac-alkalmazás tesztaláírással, Apple-hitelesítés nélkül készült. A Windows-próbaverziók kiadói aláírás nélkül érhetők el. A frissítési jegyzék külön aláírása a fájl épségének ellenőrzésére szolgál. Ellenőrizd az eredetet és a [SHA-256 összegeket](https://github.com/Profitod7/diktalo-releases/releases/download/v0.1.10/SHA256SUMS-0.1.10.txt). Ha a rendszer veszélyesnek vagy sérültnek jelzi a fájlt, ne indítsd el, és hagyd bekapcsolva a számítógép védelmét.
